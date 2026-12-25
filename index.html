@@ -162,4 +162,447 @@
       padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 0.92rem;
     }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
-    th, td { border: 1px solid #e2e8f0
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: center; }
+    th { background: #f1f5f9; color: var(--navy); }
+
+    /* Rating Card */
+    .rating-card { border-top: 4px solid var(--primary); }
+    .score-buttons {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0;
+    }
+    .score-btn {
+      width: 38px; height: 38px; border-radius: 8px;
+      border: 1px solid var(--border); background: #fff;
+      color: var(--navy); font-weight: 700; cursor: pointer;
+      transition: 0.15s;
+    }
+    .score-btn:hover { background: #e0f2fe; border-color: var(--primary); }
+    .score-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .rating-textarea {
+      width: 100%; min-height: 76px; padding: 10px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.92rem; resize: vertical; margin-bottom: 10px;
+    }
+    .rating-msg { font-size: 0.88rem; margin-top: 8px; font-weight: 600; }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto 30px;
+      padding: 0 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="header-sub">Chiang Mai University · ECON408</div>
+      <h1>RateCut Simulation Lab</h1>
+      <div class="header-desc">Research Method in Economics · Assignment 4.2 · Search-for-Yield DSS</div>
+    </div>
+    <div class="badge-pill">Interactive Web Edition</div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- PAGE 1: SETUP PAGE -->
+  <section id="setupSection" class="card">
+    <h2>เริ่มการทดลอง</h2>
+    <p class="card-subtitle">จำลองผลกระทบของการปรับลดอัตราดอกเบี้ยนโยบายต่อสัดส่วนเงินฝากของครัวเรือนไทย ภายใต้ระดับความไม่แน่นอนทางเศรษฐกิจ</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="setupName">ชื่อ–นามสกุล</label>
+        <input type="text" id="setupName" placeholder="กรอกชื่อ–นามสกุลของผู้ทดลอง" />
+      </div>
+      <div class="form-group">
+        <label for="setupStudentId">รหัสนักศึกษา</label>
+        <input type="text" id="setupStudentId" placeholder="เช่น 671610XXX" />
+      </div>
+
+      <div class="form-group">
+        <label for="setupScenario">สถานการณ์จำลอง (Model Scenario)</label>
+        <select id="setupScenario">
+          <option value="realistic" selected>Realistic Conditions (ผันผวนปานกลาง - แนะนำ)</option>
+          <option value="ideal">Ideal Conditions (Noise ต่ำ / ภาวะปกติ)</option>
+          <option value="adverse">Adverse Conditions (มี Structural Break / วิกฤต)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="setupUncertainty">ความไม่แน่นอนทางเศรษฐกิจ U (10–90)</label>
+        <input type="number" id="setupUncertainty" min="10" max="90" step="1" value="25" />
+        <div class="error-msg" id="setupUErr">กรุณาระบุค่าระหว่าง 10 ถึง 90</div>
+      </div>
+
+      <div class="form-group">
+        <label for="setupR0">อัตราดอกเบี้ยนโยบายเริ่มต้น (%)</label>
+        <input type="number" id="setupR0" min="0" max="10" step="0.25" value="2.25" />
+        <div class="error-msg" id="setupR0Err">กรุณาระบุค่าระหว่าง 0.00 ถึง 10.00</div>
+      </div>
+      <div class="form-group">
+        <label for="setupDep0">สัดส่วนเงินฝากตั้งต้น (%)</label>
+        <input type="number" id="setupDep0" min="10" max="95" step="0.5" value="70.0" />
+        <div class="error-msg" id="setupDep0Err">กรุณาระบุค่าระหว่าง 10.0 ถึง 95.0</div>
+      </div>
+
+      <div class="form-group">
+        <label for="setupDr">การปรับอัตราดอกเบี้ย (Policy Shock %)</label>
+        <select id="setupDr">
+          <option value="-0.25">-0.25% (ลดดอกเบี้ย 1 ครั้ง)</option>
+          <option value="-0.50">-0.50% (ลดดอกเบี้ย 2 ครั้ง)</option>
+          <option value="-1.00" selected>-1.00% (ลดดอกเบี้ยต่อเนื่อง 4 ครั้ง)</option>
+          <option value="-1.50">-1.50% (ลดดอกเบี้ยต่อเนื่อง 6 ครั้ง)</option>
+          <option value="-2.00">-2.00% (ผ่อนคลายนโยบายระดับสูง)</option>
+          <option value="0.50">+0.50% (ขึ้นดอกเบี้ย 2 ครั้ง)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="setupHorizon">ระยะเวลาจำลอง (ไตรมาส)</label>
+        <input type="number" id="setupHorizon" min="4" max="20" step="1" value="12" />
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:16px;">
+      ระบบใช้พารามิเตอร์จากแบบจำลอง ARDL-ECM (ตารางที่ 4.1) ในรายวิชา 751408 เพื่อคำนวณเส้นทางการปรับตัวของสัดส่วนเงินฝากและผลกระทบส่วนเพิ่มแบบมีเงื่อนไข (Conditional Marginal Effects) บนเบราว์เซอร์แบบเรียลไทม์
+    </p>
+
+    <button class="btn-primary" id="startBtn">Run simulation</button>
+  </section>
+
+  <!-- PAGE 2: SIMULATION DASHBOARD -->
+  <section id="dashboardSection" class="hidden">
+    <div class="user-bar">
+      <div>
+        ผู้ทดลอง: <strong id="displayUserName">ไม่ระบุชื่อ</strong> &nbsp;|&nbsp; รหัสนักศึกษา: <strong id="displayUserId">-</strong>
+      </div>
+      <button class="btn-secondary" id="backBtn">← กลับไปหน้าเริ่มการทดลอง</button>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Interactive Controls -->
+      <div>
+        <div class="card" style="padding:18px;">
+          <h2 style="font-size:1.1rem; margin-bottom:14px;">ปรับตัวแปรจำลอง (Live Controls)</h2>
+
+          <div class="control-group">
+            <label for="scenario">สถานการณ์จำลอง</label>
+            <select id="scenario" style="width:100%; padding:8px; border:1px solid var(--border); border-radius:8px;">
+              <option value="realistic">Realistic Conditions</option>
+              <option value="ideal">Ideal Conditions</option>
+              <option value="adverse">Adverse Conditions</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>การปรับดอกเบี้ย <span class="val-badge" id="drVal">-1.00%</span></label>
+            <input type="range" id="dr" min="-3.00" max="2.00" step="0.25" value="-1.00" />
+          </div>
+
+          <div class="control-group">
+            <label>ความไม่แน่นอน (U) <span class="val-badge" id="uVal">25 (ต่ำ)</span></label>
+            <input type="range" id="u" min="10" max="90" step="1" value="25" />
+            <div class="hint">ลองเลื่อนจาก 25 ไป 75 เพื่อดูจุดเปลี่ยน</div>
+          </div>
+
+          <div class="control-group">
+            <label>ระยะเวลาจำลอง <span class="val-badge" id="horizonVal">12 ไตรมาส</span></label>
+            <input type="range" id="horizon" min="4" max="20" step="1" value="12" />
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="btn-primary" style="flex:1; margin-top:0; padding:9px;" id="rerunBtn">Run Simulation</button>
+            <button class="btn-secondary" style="flex:1;" id="resetBtn">Reset Default</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">ผลกระทบส่วนเพิ่ม (Marginal Effect: ME)</div>
+            <div class="value" id="kpiME">-2.86</div>
+            <div id="kpiStatus" class="status-pill status-sfy">Search for Yield</div>
+          </div>
+          <div class="kpi">
+            <div class="label">สัดส่วนเงินฝาก ณ สิ้นงวดจำลอง</div>
+            <div class="value" id="kpiEndDep">67.4%</div>
+            <div class="hint" id="kpiDiff">เปลี่ยนแปลง -2.6% จุด</div>
+          </div>
+          <div class="kpi">
+            <div class="label">ความคลาดเคลื่อนแบบจำลอง (RMSE)</div>
+            <div class="value" id="kpiRMSE">0.76</div>
+            <div class="hint" id="kpiEcm">ecm_speed: -0.285 / ไตรมาส</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:1.1rem; margin-bottom:12px;">เส้นทางการปรับตัวของสัดส่วนเงินฝาก (Dynamic Response Path)</h2>
+          <div class="chart-wrap">
+            <canvas id="simChart"></canvas>
+          </div>
+          <div class="interpret-box" id="interpretBox"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:1.1rem; margin-bottom:10px;">ตารางเปรียบเทียบสถานการณ์ (Scenario Comparison Matrix)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>สถานการณ์จำลอง</th>
+                <th>ME ที่ U=25 (ต่ำ)</th>
+                <th>ME ที่ U=75 (สูง)</th>
+                <th>ecm_speed</th>
+                <th>RMSE (ARDL-ECM)</th>
+              </tr>
+            </thead>
+            <tbody id="compTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Peer Evaluation Box -->
+        <div class="card rating-card">
+          <h2 style="font-size:1.1rem; margin-bottom:4px;">ประเมินการใช้งานระบบ (0–10 คะแนน)</h2>
+          <p class="hint" style="margin-top:0;">ช่วยประเมินความเข้าใจง่าย ความน่าเชื่อถือ และประโยชน์ของเครื่องมือนี้ (ข้อมูลจะถูกบันทึกไปยัง Google Sheets เพื่อประกอบการส่งงาน ECON408)</p>
+
+          <div class="score-buttons" id="scoreButtons"></div>
+          <textarea id="evalComment" class="rating-textarea" placeholder="ข้อเสนอแนะเพิ่มเติม (ถ้ามี เช่น ส่วนที่ชอบ หรือจุดที่ควรปรับปรุง)..."></textarea>
+          <button class="btn-primary" id="submitEvalBtn" style="margin-top:0;">ส่งคะแนนประเมิน</button>
+          <div id="evalMsg" class="rating-msg"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  ECON408 Research Method in Economics · นางสาวพิยดา อาวาส (671610488) · Faculty of Economics, Chiang Mai University<br />
+  Web DSS · พัฒนาจากผลการวิจัยเรื่องผลกระทบของการปรับลดอัตราดอกเบี้ยนโยบายต่อสัดส่วนเงินฝากของครัวเรือนไทย (ปีการศึกษา 2569)
+</footer>
+
+<script>
+  const MODEL_PARAMS = {
+    ideal: { name: 'Ideal Conditions', ecm_speed: -0.2605, me_p25: -3.0677, me_p75: 2.1724, rmse: 0.3141, adj_r2: 0.9720 },
+    realistic: { name: 'Realistic Conditions', ecm_speed: -0.2854, me_p25: -2.8627, me_p75: 1.9234, rmse: 0.7568, adj_r2: 0.8618 },
+    adverse: { name: 'Adverse Conditions', ecm_speed: -0.2889, me_p25: -6.4906, me_p75: -2.3972, rmse: 1.4491, adj_r2: 0.6354 }
+  };
+
+  let state = { r0: 2.25, dep0: 70.0 };
+  let chartInstance = null;
+
+  function computeME(p, u) {
+    const slope = (p.me_p75 - p.me_p25) / 50.0;
+    return p.me_p25 + slope * (u - 25.0);
+  }
+
+  function validateSetup() {
+    let ok = true;
+    const u = parseFloat(document.getElementById('setupUncertainty').value);
+    const r0 = parseFloat(document.getElementById('setupR0').value);
+    const dep0 = parseFloat(document.getElementById('setupDep0').value);
+
+    document.getElementById('setupUErr').style.display = (isNaN(u) || u < 10 || u > 90) ? (ok = false, 'block') : 'none';
+    document.getElementById('setupR0Err').style.display = (isNaN(r0) || r0 < 0 || r0 > 10) ? (ok = false, 'block') : 'none';
+    document.getElementById('setupDep0Err').style.display = (isNaN(dep0) || dep0 < 10 || dep0 > 95) ? (ok = false, 'block') : 'none';
+    return ok;
+  }
+
+  function startFromSetup() {
+    if (!validateSetup()) return;
+    const name = document.getElementById('setupName').value.trim() || 'ผู้ทดลองทั่วไป';
+    const sid = document.getElementById('setupStudentId').value.trim() || '-';
+
+    document.getElementById('displayUserName').textContent = name;
+    document.getElementById('displayUserId').textContent = sid;
+
+    state.r0 = parseFloat(document.getElementById('setupR0').value);
+    state.dep0 = parseFloat(document.getElementById('setupDep0').value);
+
+    document.getElementById('scenario').value = document.getElementById('setupScenario').value;
+    document.getElementById('dr').value = document.getElementById('setupDr').value;
+    document.getElementById('u').value = document.getElementById('setupUncertainty').value;
+    document.getElementById('horizon').value = document.getElementById('setupHorizon').value;
+
+    document.getElementById('setupSection').classList.add('hidden');
+    document.getElementById('dashboardSection').classList.remove('hidden');
+
+    runSimulation();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function runSimulation() {
+    const scenarioKey = document.getElementById('scenario').value;
+    const p = MODEL_PARAMS[scenarioKey];
+    const dr = parseFloat(document.getElementById('dr').value);
+    const u = parseInt(document.getElementById('u').value, 10);
+    const horizon = parseInt(document.getElementById('horizon').value, 10);
+
+    document.getElementById('drVal').textContent = (dr > 0 ? '+' : '') + dr.toFixed(2) + '%';
+    const uTag = u <= 35 ? 'ต่ำ' : (u >= 65 ? 'สูง' : 'ปานกลาง');
+    document.getElementById('uVal').textContent = `${u} (${uTag})`;
+    document.getElementById('horizonVal').textContent = `${horizon} ไตรมาส`;
+
+    const me = computeME(p, u);
+    const meLow = computeME(p, 25);
+    const targetDep = Math.max(5, Math.min(98, state.dep0 + (me * dr * 0.6)));
+    const targetLowU = Math.max(5, Math.min(98, state.dep0 + (meLow * dr * 0.6)));
+    const speed = Math.abs(p.ecm_speed);
+
+    const labels = [], base = [], policy = [], lowU = [];
+    let cur = state.dep0, curLow = state.dep0;
+
+    for (let t = 0; t <= horizon; t++) {
+      labels.push(t === 0 ? 'Q0' : `Q+${t}`);
+      base.push(Number(state.dep0.toFixed(2)));
+      policy.push(Number(cur.toFixed(2)));
+      lowU.push(Number(curLow.toFixed(2)));
+      cur = cur + speed * (targetDep - cur);
+      curLow = curLow + speed * (targetLowU - curLow);
+    }
+
+    const endDep = policy[policy.length - 1];
+    const diff = endDep - state.dep0;
+
+    document.getElementById('kpiME').textContent = (me > 0 ? '+' : '') + me.toFixed(2);
+    document.getElementById('kpiEndDep').textContent = endDep.toFixed(1) + '%';
+    document.getElementById('kpiDiff').textContent = `เปลี่ยนแปลง ${(diff > 0 ? '+' : '')}${diff.toFixed(2)} จุดร้อยละ`;
+    document.getElementById('kpiRMSE').textContent = p.rmse.toFixed(2);
+    document.getElementById('kpiEcm').textContent = `ecm_speed: ${p.ecm_speed.toFixed(3)} / ไตรมาส`;
+
+    const statusEl = document.getElementById('kpiStatus');
+    const interpretBox = document.getElementById('interpretBox');
+
+    if (scenarioKey === 'adverse') {
+      statusEl.textContent = 'คำเตือน: Structural Break';
+      statusEl.className = 'status-pill status-warn';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์ (${p.name}):</strong> ในภาวะวิกฤตหรือจุดเปลี่ยนเชิงโครงสร้าง ค่าพารามิเตอร์เชิงเส้นเกิดความเอนเอียงสูง (Adjusted R² = ${p.adj_r2.toFixed(2)}, RMSE = ${p.rmse.toFixed(2)}) ค่า ME อยู่ที่ <strong>${me.toFixed(2)}</strong> จึงควรใช้การทดสอบ Bai-Perron และตัวแปรหุ่นประกอบ`;
+    } else if (me < 0) {
+      statusEl.textContent = 'เกิด Search for Yield';
+      statusEl.className = 'status-pill status-sfy';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์:</strong> ณ ระดับความไม่แน่นอน <strong>U = ${u}</strong> ค่า Marginal Effect เป็นลบ (<strong>${me.toFixed(2)}</strong>) เมื่อปรับอัตราดอกเบี้ยจาก ${state.r0.toFixed(2)}% เป็น ${Math.max(0, state.r0 + dr).toFixed(2)}% ครัวเรือนจะทยอยลดสัดส่วนเงินฝากจาก <strong>${state.dep0.toFixed(1)}%</strong> เหลือ <strong>${endDep.toFixed(1)}%</strong> เพื่อแสวงหาผลตอบแทนที่สูงขึ้น`;
+    } else {
+      statusEl.textContent = 'เกิด Flight to Safety (เบรก)';
+      statusEl.className = 'status-pill status-fts';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์:</strong> ณ ระดับความไม่แน่นอนสูง <strong>U = ${u}</strong> ค่า Marginal Effect กลับทิศเป็นบวก (<strong>+${me.toFixed(2)}</strong>) ความกลัวและความต้องการความปลอดภัย (Precautionary Saving) เข้ามาหักล้างแรงจูงใจในการลดดอกเบี้ย`;
+    }
+
+    renderChart(labels, base, policy, lowU, u);
+  }
+
+  function renderChart(labels, base, policy, lowU, u) {
+    const ctx = document.getElementById('simChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'กรณีฐาน (ไม่เปลี่ยนดอกเบี้ย)', data: base, borderColor: '#94a3b8', borderDash: [6,6], borderWidth: 2, pointRadius: 0, fill: false },
+          { label: `สถานการณ์ที่เลือก (U = ${u})`, data: policy, borderColor: '#145388', borderWidth: 3, pointRadius: 3, tension: 0.25, fill: false },
+          { label: 'เปรียบเทียบภาวะความไม่แน่นอนต่ำ (U = 25)', data: lowU, borderColor: '#0f766e', borderDash: [4,4], borderWidth: 2, pointRadius: 0, tension: 0.25, fill: false }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+        scales: { y: { title: { display: true, text: 'สัดส่วนเงินฝาก (%)' } } }
+      }
+    });
+  }
+
+  function populateTable() {
+    document.getElementById('compTableBody').innerHTML = Object.values(MODEL_PARAMS).map(p => `
+      <tr>
+        <td style="text-align:left; font-weight:600;">${p.name}</td>
+        <td>${p.me_p25.toFixed(4)}</td>
+        <td>${p.me_p75 > 0 ? '+' : ''}${p.me_p75.toFixed(4)}</td>
+        <td>${p.ecm_speed.toFixed(4)}</td>
+        <td>${p.rmse.toFixed(4)}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startFromSetup);
+  document.getElementById('backBtn').addEventListener('click', () => {
+    document.getElementById('dashboardSection').classList.add('hidden');
+    document.getElementById('setupSection').classList.remove('hidden');
+  });
+  ['scenario', 'dr', 'u', 'horizon'].forEach(id => {
+    document.getElementById(id).addEventListener('input', runSimulation);
+  });
+  document.getElementById('rerunBtn').addEventListener('click', runSimulation);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('scenario').value = 'realistic';
+    document.getElementById('dr').value = '-1.00';
+    document.getElementById('u').value = '25';
+    document.getElementById('horizon').value = '12';
+    runSimulation();
+  });
+
+  populateTable();
+
+  // --- Google Sheets Evaluation ---
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzioeOYjr16b7Sugp1B7UR2SpQDUQCc5UAckm7I1LIcmrXHfvSadFwTRb5XsVaqzD7vVw/exec';
+  let selectedScore = null;
+
+  const scoreContainer = document.getElementById('scoreButtons');
+  for (let i = 0; i <= 10; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'score-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => {
+      selectedScore = i;
+      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    scoreContainer.appendChild(btn);
+  }
+
+  document.getElementById('submitEvalBtn').addEventListener('click', async () => {
+    const msgEl = document.getElementById('evalMsg');
+    if (selectedScore === null) {
+      msgEl.style.color = '#b91c1c';
+      msgEl.textContent = 'กรุณาเลือกคะแนน 0–10 ก่อนกดส่งครับ';
+      return;
+    }
+
+    const payload = {
+      name: document.getElementById('displayUserName').textContent,
+      studentId: document.getElementById('displayUserId').textContent,
+      scenario: document.getElementById('scenario').value,
+      score: selectedScore,
+      comment: document.getElementById('evalComment').value.trim()
+    };
+
+    const btn = document.getElementById('submitEvalBtn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังส่ง...';
+    msgEl.style.color = '#64748b';
+    msgEl.textContent = '';
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      msgEl.style.color = '#0f766e';
+      msgEl.textContent = `ขอบคุณสำหรับการประเมิน! บันทึกคะแนน ${selectedScore}/10 เรียบร้อยแล้ว`;
+      btn.textContent = 'ส่งคะแนนแล้ว';
+    } catch (err) {
+      msgEl.style.color = '#b91c1c';
+      msgEl.textContent = 'เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่อีกครั้ง';
+      btn.disabled = false;
+      btn.textContent = 'ส่งคะแนนประเมิน';
+    }
+  });
+</script>
+</body>
+</html>
