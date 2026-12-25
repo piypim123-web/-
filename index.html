@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai Monetary Policy & Search-for-Yield DSS | ECON408</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, 'Sarabun', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; font-size: 1.55rem; }
+    header p { margin: 0 auto; max-width: 780px; font-size: 0.95rem; opacity: 0.9; }
+    .container { max-width: 1180px; margin: 20px auto; padding: 0 16px 40px; }
+    .banner {
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 0.9rem;
+    }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .control-group { margin-bottom: 16px; }
+    label { display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+    .val-badge { background: #eff6ff; color: var(--primary); padding: 2px 8px; border-radius: 99px; font-size: 0.85rem; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    select, input[type="number"] {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem;
+    }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+    button {
+      flex: 1; padding: 10px 14px; border: none; border-radius: 8px;
+      font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); }
+    .kpi .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .status-pill {
+      display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 99px;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .status-sfy { background: #dcfce7; color: #166534; }
+    .status-fts { background: #fee2e2; color: #991b1b; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+    .chart-wrap { position: relative; height: 290px; width: 100%; }
+    .interpret-box {
+      background: #f0f9ff; border-left: 4px solid var(--primary-light);
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 0.93rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: center; }
+    th { background: #f1f5f9; color: var(--primary); }
+    footer { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 4px; display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Thai Monetary Policy & Search-for-Yield Simulator</h1>
+  <p>ระบบสนับสนุนการตัดสินใจ (DSS) จำลองผลกระทบของการปรับลดอัตราดอกเบี้ยนโยบายต่อสัดส่วนเงินฝากของครัวเรือนไทย ภายใต้ระดับความไม่แน่นอนทางเศรษฐกิจที่แตกต่างกัน</p>
+</header>
+
+<div class="container">
+  <div class="banner">
+    <strong>หมายเหตุความโปร่งใส (Synthetic Data Caveat):</strong> พารามิเตอร์ในระบบนี้มาจากการทดสอบระเบียบวิธีวิจัยแบบ ARDL-ECM ด้วยข้อมูลสังเคราะห์ (Monte Carlo 600 รอบ, T=64 ไตรมาส) ในรายวิชา ECON408 ไม่ใช่ค่าประมาณเชิงประจักษ์จากข้อมูลจริงของครัวเรือนไทย ใช้เพื่อแสดงกลไกทางเศรษฐศาสตร์และประกอบการตัดสินใจเชิงแนวคิดเท่านั้น
+  </div>
+
+  <div class="grid">
+    <!-- Input Panel -->
+    <div>
+      <div class="card">
+        <h2>แผงควบคุมตัวแปร (Input Panel)</h2>
+
+        <div class="control-group">
+          <label for="scenario">สถานการณ์จำลอง (Model Scenario)</label>
+          <select id="scenario">
+            <option value="realistic" selected>Realistic Conditions (ผันผวนปานกลาง - แนะนำ)</option>
+            <option value="ideal">Ideal Conditions (Noise ต่ำ / ภาวะปกติ)</option>
+            <option value="adverse">Adverse Conditions (มี Structural Break / วิกฤต)</option>
+          </select>
+          <div class="hint">อ้างอิงค่าพารามิเตอร์จากตารางที่ 4.1 ของงานวิจัย</div>
+        </div>
+
+        <div class="control-group">
+          <label>อัตราดอกเบี้ยนโยบายเริ่มต้น (%) <span class="val-badge" id="r0Val">2.25%</span></label>
+          <input type="number" id="r0" min="0" max="10" step="0.25" value="2.25" />
+          <div class="error-msg" id="r0Err">กรุณาระบุค่าระหว่าง 0.00 ถึง 10.00</div>
+        </div>
+
+        <div class="control-group">
+          <label>การปรับอัตราดอกเบี้ย (Policy Shock) <span class="val-badge" id="drVal">-1.00%</span></label>
+          <input type="range" id="dr" min="-3.00" max="2.00" step="0.25" value="-1.00" />
+          <div class="hint">ค่าติดลบ = ปรับลดดอกเบี้ย (เช่น -1.00% หรือ -4 ครั้งๆ ละ 0.25%)</div>
+        </div>
+
+        <div class="control-group">
+          <label>ระดับความไม่แน่นอนทางเศรษฐกิจ (U) <span class="val-badge" id="uVal">25 (P25 - ต่ำ)</span></label>
+          <input type="range" id="u" min="10" max="90" step="1" value="25" />
+          <div class="hint">25 = ความไม่แน่นอนต่ำ (P25) | 50 = ปานกลาง | 75 = ความไม่แน่นอนสูง (P75)</div>
+        </div>
+
+        <div class="control-group">
+          <label>สัดส่วนเงินฝากตั้งต้น (DEP_SHARE<sub>0</sub>) <span class="val-badge" id="dep0Val">70.0%</span></label>
+          <input type="number" id="dep0" min="10" max="95" step="0.5" value="70.0" />
+          <div class="error-msg" id="dep0Err">กรุณาระบุค่าระหว่าง 10.0 ถึง 95.0</div>
+        </div>
+
+        <div class="control-group">
+          <label>ระยะเวลาจำลอง (ไตรมาส) <span class="val-badge" id="horizonVal">12 ไตรมาส</span></label>
+          <input type="range" id="horizon" min="4" max="20" step="1" value="12" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="runBtn">Run Simulation</button>
+          <button class="btn-secondary" id="resetBtn">Reset Default</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>คำแนะนำการใช้งาน</h2>
+        <ol style="padding-left:18px; margin:0; font-size:0.88rem; color:#374151;">
+          <li>เลือก <strong>สถานการณ์จำลอง</strong> (แนะนำ Realistic)</li>
+          <li>เลื่อนแถบ <strong>การปรับอัตราดอกเบี้ย</strong> เป็นค่าติดลบเพื่อจำลองช่วงลดดอกเบี้ย</li>
+          <li>ลองเลื่อน <strong>ความไม่แน่นอน (U)</strong> จาก <strong>25</strong> ไป <strong>75</strong> เพื่อสังเกตว่าเส้นกราฟและสถานะเปลี่ยนจาก <em>Search for Yield</em> เป็น <em>Flight to Safety</em> หรือไม่</li>
+          <li>กดปุ่ม <strong>Run Simulation</strong> เพื่ออัปเดตผลลัพธ์ (ระบบจะคำนวณให้อัตโนมัติเมื่อปรับค่าเช่นกัน)</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Results Dashboard -->
+    <div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">ผลกระทบส่วนเพิ่ม (Marginal Effect: ME)</div>
+          <div class="value" id="kpiME">-2.86</div>
+          <div id="kpiStatus" class="status-pill status-sfy">Search for Yield</div>
+        </div>
+        <div class="kpi">
+          <div class="label">สัดส่วนเงินฝาก ณ สิ้นงวดจำลอง</div>
+          <div class="value" id="kpiEndDep">67.4%</div>
+          <div class="hint" id="kpiDiff">เปลี่ยนแปลง -2.6% จุด</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ความแม่นยำแบบจำลอง (RMSE)</div>
+          <div class="value" id="kpiRMSE">0.76</div>
+          <div class="hint" id="kpiEcm">ความเร็วปรับตัว -0.285 / ไตรมาส</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>เส้นทางการปรับตัวของสัดส่วนเงินฝาก (Dynamic Response Path)</h2>
+        <div class="chart-wrap">
+          <canvas id="simChart"></canvas>
+        </div>
+        <div class="interpret-box" id="interpretBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>ตารางเปรียบเทียบสถานการณ์ (Scenario Comparison Matrix)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>สถานการณ์จำลอง</th>
+              <th>ME ที่ U=25 (ต่ำ)</th>
+              <th>ME ที่ U=75 (สูง)</th>
+              <th>ecm_speed</th>
+              <th>RMSE (ARDL-ECM)</th>
+            </tr>
+          </thead>
+          <tbody id="compTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>สมมติฐานและข้อจำกัดของแบบจำลอง</h2>
+        <ul style="padding-left:18px; margin:0; font-size:0.88rem; color:#374151;">
+          <li><strong>สมการ ARDL-ECM:</strong> ใช้ค่าประมาณระยะยาว ($\hat{\theta}_r$), ค่าปฏิสัมพันธ์ ($\hat{\theta}_{int}$) และความเร็วการปรับตัว ($\hat{\alpha}_{ecm}$) จากตารางที่ 4.1 ของงานวิจัย ECON408</li>
+          <li><strong>ข้อจำกัด Adverse Scenario:</strong> เมื่อเกิดจุดเปลี่ยนเชิงโครงสร้าง (Structural Break) แบบจำลองเชิงเส้นจะเกิดความเอนเอียงสูง (`lr_r_hat = -4.5758`) ควรตีความด้วยความระมัดระวัง</li>
+          <li><strong>Tipping Point:</strong> ในสถานการณ์ Realistic จุดเปลี่ยนที่แรงกลัวความเสี่ยงเริ่มหักล้าง Search for Yield อยู่ที่ระดับความไม่แน่นอนปานกลางค่อนข้างสูง (ประมาณ U ≥ 55)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    พัฒนาโดย: <strong>นางสาวพิยดา อาวาส (รหัสนักศึกษา 671610488)</strong> | คณะเศรษฐศาสตร์ มหาวิทยาลัยเชียงใหม่<br />
+    รายวิชา 751408 (ECON408) ระเบียบวิธีวิจัยทางเศรษฐศาสตร์ | ปีการศึกษา 2569
+  </footer>
+</div>
+
+<script>
+  // Parameters directly extracted from Chapter 4, Table 4.1 of 751408 รวมมิตร.pdf
+  const MODEL_PARAMS = {
+    ideal: {
+      name: 'Ideal Conditions',
+      ecm_speed: -0.2605,
+      lr_r: -0.5913,
+      lr_inter: 0.3455,
+      me_p25: -3.0677,
+      me_p75: 2.1724,
+      rmse: 0.3141,
+      adj_r2: 0.9720
+    },
+    realistic: {
+      name: 'Realistic Conditions',
+      ecm_speed: -0.2854,
+      lr_r: -0.5955,
+      lr_inter: 0.3220,
+      me_p25: -2.8627,
+      me_p75: 1.9234,
+      rmse: 0.7568,
+      adj_r2: 0.8618
+    },
+    adverse: {
+      name: 'Adverse Conditions',
+      ecm_speed: -0.2889,
+      lr_r: -4.5758,
+      lr_inter: 0.2758,
+      me_p25: -6.4906,
+      me_p75: -2.3972,
+      rmse: 1.4491,
+      adj_r2: 0.6354
+    }
+  };
+
+  let chartInstance = null;
+
+  function computeMarginalEffect(params, u) {
+    // Linear interpolation calibrated exactly to Chapter 4 Table 4.1 P25 (u=25) and P75 (u=75)
+    const slope = (params.me_p75 - params.me_p25) / 50.0;
+    return params.me_p25 + slope * (u - 25.0);
+  }
+
+  function validateInputs() {
+    let valid = true;
+    const r0 = parseFloat(document.getElementById('r0').value);
+    const dep0 = parseFloat(document.getElementById('dep0').value);
+
+    const r0Err = document.getElementById('r0Err');
+    if (isNaN(r0) || r0 < 0 || r0 > 10) {
+      r0Err.style.display = 'block';
+      valid = false;
+    } else {
+      r0Err.style.display = 'none';
+    }
+
+    const dep0Err = document.getElementById('dep0Err');
+    if (isNaN(dep0) || dep0 < 10 || dep0 > 95) {
+      dep0Err.style.display = 'block';
+      valid = false;
+    } else {
+      dep0Err.style.display = 'none';
+    }
+    return valid;
+  }
+
+  function updateLabels() {
+    const r0 = parseFloat(document.getElementById('r0').value) || 0;
+    const dr = parseFloat(document.getElementById('dr').value);
+    const u = parseInt(document.getElementById('u').value, 10);
+    const dep0 = parseFloat(document.getElementById('dep0').value) || 70;
+    const horizon = parseInt(document.getElementById('horizon').value, 10);
+
+    document.getElementById('r0Val').textContent = r0.toFixed(2) + '%';
+    document.getElementById('drVal').textContent = (dr > 0 ? '+' : '') + dr.toFixed(2) + '%';
+    let uTag = u <= 35 ? 'ต่ำ' : (u >= 65 ? 'สูง' : 'ปานกลาง');
+    document.getElementById('uVal').textContent = `${u} (${uTag})`;
+    document.getElementById('dep0Val').textContent = dep0.toFixed(1) + '%';
+    document.getElementById('horizonVal').textContent = `${horizon} ไตรมาส`;
+  }
+
+  function runSimulation() {
+    updateLabels();
+    if (!validateInputs()) return;
+
+    const scenarioKey = document.getElementById('scenario').value;
+    const p = MODEL_PARAMS[scenarioKey];
+    const r0 = parseFloat(document.getElementById('r0').value);
+    const dr = parseFloat(document.getElementById('dr').value);
+    const u = parseInt(document.getElementById('u').value, 10);
+    const dep0 = parseFloat(document.getElementById('dep0').value);
+    const horizon = parseInt(document.getElementById('horizon').value, 10);
+
+    const me = computeMarginalEffect(p, u);
+    const targetDep = Math.max(5, Math.min(98, dep0 + (me * dr * 0.6))); // scaled for visual policy shock stability
+
+    const labels = [];
+    const baselineSeries = [];
+    const policySeries = [];
+    const lowUncertaintySeries = [];
+
+    let curDep = dep0;
+    let curLowU = dep0;
+    const meLow = computeMarginalEffect(p, 25);
+    const targetLowU = Math.max(5, Math.min(98, dep0 + (meLow * dr * 0.6)));
+    const speed = Math.abs(p.ecm_speed);
+
+    for (let t = 0; t <= horizon; t++) {
+      labels.push(t === 0 ? 'Q0' : `Q+${t}`);
+      baselineSeries.push(Number(dep0.toFixed(2)));
+      policySeries.push(Number(curDep.toFixed(2)));
+      lowUncertaintySeries.push(Number(curLowU.toFixed(2)));
+
+      curDep = curDep + speed * (targetDep - curDep);
+      curLowU = curLowU + speed * (targetLowU - curLowU);
+    }
+
+    const endDep = policySeries[policySeries.length - 1];
+    const diff = endDep - dep0;
+
+    // Update KPIs
+    document.getElementById('kpiME').textContent = (me > 0 ? '+' : '') + me.toFixed(2);
+    document.getElementById('kpiEndDep').textContent = endDep.toFixed(1) + '%';
+    document.getElementById('kpiDiff').textContent = `เปลี่ยนแปลง ${(diff > 0 ? '+' : '')}${diff.toFixed(2)} จุดร้อยละ`;
+    document.getElementById('kpiRMSE').textContent = p.rmse.toFixed(2);
+    document.getElementById('kpiEcm').textContent = `ความเร็วปรับตัว ${p.ecm_speed.toFixed(3)} / ไตรมาส`;
+
+    const statusEl = document.getElementById('kpiStatus');
+    const interpretBox = document.getElementById('interpretBox');
+
+    if (scenarioKey === 'adverse') {
+      statusEl.textContent = 'คำเตือน: Structural Break';
+      statusEl.className = 'status-pill status-warn';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์ (${p.name}):</strong> ในภาวะวิกฤตหรือมีจุดเปลี่ยนเชิงโครงสร้าง ค่าพารามิเตอร์เชิงเส้นเกิดความเอนเอียงสูง (Adjusted R² ลดเหลือ ${p.adj_r2.toFixed(2)}, RMSE = ${p.rmse.toFixed(2)}) ค่า ME อยู่ที่ <strong>${me.toFixed(2)}</strong> จึงควรใช้การทดสอบ Bai-Perron และตัวแปรหุ่น (Dummy Variable) ประกอบก่อนนำไปใช้วางนโยบายจริง`;
+    } else if (me < 0) {
+      statusEl.textContent = 'เกิด Search for Yield';
+      statusEl.className = 'status-pill status-sfy';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์:</strong> ณ ระดับความไม่แน่นอน <strong>U = ${u}</strong> ค่า Marginal Effect เป็นลบ (<strong>${me.toFixed(2)}</strong>) แปลว่าหาก ธปท. ปรับอัตราดอกเบี้ยลงจาก ${r0.toFixed(2)}% เป็น ${Math.max(0, r0+dr).toFixed(2)}% จะกระตุ้นให้ครัวเรือนทยอยลดสัดส่วนเงินฝากจาก <strong>${dep0.toFixed(1)}%</strong> เหลือ <strong>${endDep.toFixed(1)}%</strong> เพื่อแสวงหาผลตอบแทนที่สูงขึ้น`;
+    } else {
+      statusEl.textContent = 'เกิด Flight to Safety (เบรก)';
+      statusEl.className = 'status-pill status-fts';
+      interpretBox.innerHTML = `<strong>คำอธิบายผลลัพธ์:</strong> ณ ระดับความไม่แน่นอนสูง <strong>U = ${u}</strong> ค่า Marginal Effect กลับทิศเป็นบวก (<strong>+${me.toFixed(2)}</strong>) แสดงว่าความกลัวและความต้องการความปลอดภัย (Precautionary Saving) หักล้างแรงจูงใจในการลดดอกเบี้ยได้สำเร็จ ทำให้การลดดอกเบี้ยเพียงอย่างเดียวไม่สามารถดึงเงินออกจากเงินฝากได้`;
+    }
+
+    renderChart(labels, baselineSeries, policySeries, lowUncertaintySeries, u);
+  }
+
+  function renderChart(labels, baseline, policy, lowU, u) {
+    const ctx = document.getElementById('simChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'กรณีฐาน (ไม่เปลี่ยนดอกเบี้ย)',
+            data: baseline,
+            borderColor: '#94a3b8',
+            borderDash: [6, 6],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: `สถานการณ์ที่เลือก (U = ${u})`,
+            data: policy,
+            borderColor: '#1e3a8a',
+            backgroundColor: 'rgba(30, 58, 138, 0.1)',
+            borderWidth: 3,
+            pointRadius: 3,
+            tension: 0.25,
+            fill: false
+          },
+          {
+            label: 'เปรียบเทียบภาวะความไม่แน่นอนต่ำ (U = 25)',
+            data: lowU,
+            borderColor: '#0f766e',
+            borderDash: [4, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.25,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { mode: 'index', intersect: false }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'สัดส่วนเงินฝาก (%)' },
+            suggestedMin: Math.min(...policy, ...lowU) - 1,
+            suggestedMax: Math.max(...policy, ...lowU) + 1
+          }
+        }
+      }
+    });
+  }
+
+  function populateComparisonTable() {
+    const tbody = document.getElementById('compTableBody');
+    tbody.innerHTML = Object.values(MODEL_PARAMS).map(p => `
+      <tr>
+        <td style="text-align:left; font-weight:600;">${p.name}</td>
+        <td>${p.me_p25.toFixed(4)}</td>
+        <td>${p.me_p75 > 0 ? '+' : ''}${p.me_p75.toFixed(4)}</td>
+        <td>${p.ecm_speed.toFixed(4)}</td>
+        <td>${p.rmse.toFixed(4)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function resetDefaults() {
+    document.getElementById('scenario').value = 'realistic';
+    document.getElementById('r0').value = '2.25';
+    document.getElementById('dr').value = '-1.00';
+    document.getElementById('u').value = '25';
+    document.getElementById('dep0').value = '70.0';
+    document.getElementById('horizon').value = '12';
+    runSimulation();
+  }
+
+  ['scenario', 'r0', 'dr', 'u', 'dep0', 'horizon'].forEach(id => {
+    document.getElementById(id).addEventListener('input', runSimulation);
+  });
+  document.getElementById('runBtn').addEventListener('click', runSimulation);
+  document.getElementById('resetBtn').addEventListener('click', resetDefaults);
+
+  populateComparisonTable();
+  runSimulation();
+</script>
+</body>
+</html>
